@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>યુગ એન્ટરપ્રાઇઝ - મશીન & ઓપરેટર પગાર બુક</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap');
+    body { font-family: 'Noto Sans Gujarati', sans-serif; background: #f1f5f9; color: #0f172a; }
+    .tab-btn.active { background: #1d4ed8; color: #fff; font-weight: 600; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .print-area { display: block !important; box-shadow: none !important; border: none !important; }
+      @page { size: A4; margin: 12mm; }
+    }
+  </style>
+</head>
+<body class="pb-20">
+
+  <!-- Login Screen -->
+  <div id="loginScreen" class="fixed inset-0 bg-slate-900/95 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="w-16 h-16 bg-blue-700 text-white rounded-2xl flex items-center justify-center text-2xl font-bold mx-auto mb-3">YE</div>
+      <h1 class="text-xl font-bold text-slate-800">યુગ એન્ટરપ્રાઇઝ</h1>
+      <p class="text-sm text-slate-500 mb-5">મશીન & ઓપરેટર પગાર બુક</p>
+
+      <label class="block text-left text-xs font-semibold text-slate-600 mb-1">યુઝર પસંદ કરો</label>
+      <select id="loginRole" class="w-full border rounded-lg p-2.5 mb-3 text-sm bg-slate-50">
+        <option value="admin">Admin (પૂરેપૂરો કંટ્રોલ)</option>
+        <option value="entry1">Data Entry 1</option>
+        <option value="entry2">Data Entry 2</option>
+      </select>
+
+      <label class="block text-left text-xs font-semibold text-slate-600 mb-1">PIN દાખલ કરો</label>
+      <input id="loginPin" type="password" inputmode="numeric" placeholder="PIN નાખો" class="w-full border rounded-lg p-2.5 mb-4 text-center text-lg tracking-widest" />
+
+      <button onclick="doLogin()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg">લોગિન કરો</button>
+      <p id="loginError" class="text-red-600 text-xs mt-2 hidden">ખોટો PIN! ફરી પ્રયાસ કરો.</p>
+      <p class="text-[11px] text-slate-400 mt-4">Admin: 1234 | Entry 1: 1111 | Entry 2: 2222</p>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-blue-800 text-white p-4 shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-bold leading-tight">યુગ એન્ટરપ્રાઇઝ</h1>
+        <p class="text-xs text-blue-200">મશીન (Hitachi / JCB) & ઓપરેટર પગાર બુક</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="roleBadge" class="text-xs bg-blue-900 px-2.5 py-1 rounded-full">Admin</span>
+        <button onclick="logout()" class="text-xs bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg font-medium">લોગઆઉટ</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="bg-white border-b sticky top-[68px] z-20 no-print overflow-x-auto">
+    <div class="max-w-6xl mx-auto flex gap-1 p-2 min-w-max">
+      <button onclick="showTab('dashboard')" data-tab="dashboard" class="tab-btn active px-3 py-2 rounded-lg text-sm">ડેશબોર્ડ</button>
+      <button onclick="showTab('daily')" data-tab="daily" class="tab-btn px-3 py-2 rounded-lg text-sm">દૈનિક એન્ટ્રી</button>
+      <button onclick="showTab('report')" data-tab="report" class="tab-btn px-3 py-2 rounded-lg text-sm admin-only">ડેયલી રિપોર્ટ (PDF)</button>
+      <button onclick="showTab('maintenance')" data-tab="maintenance" class="tab-btn px-3 py-2 rounded-lg text-sm">મેન્ટેનન્સ/પાર્ટ્સ</button>
+      <button onclick="showTab('slips')" data-tab="slips" class="tab-btn px-3 py-2 rounded-lg text-sm admin-only">પગાર સ્લિપ (અલગ)</button>
+      <button onclick="showTab('payments')" data-tab="payments" class="tab-btn px-3 py-2 rounded-lg text-sm admin-only">કંપની પેમેન્ટ</button>
+      <button onclick="showTab('master')" data-tab="master" class="tab-btn px-3 py-2 rounded-lg text-sm admin-only">માસ્ટર & Firebase</button>
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto p-3 sm:p-4 space-y-4">
+
+    <!-- 1. DASHBOARD -->
+    <section id="tab-dashboard" class="tab-section space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+        <h2 class="text-base font-bold">ડેશબોર્ડ સારાંશ</h2>
+        <div class="flex gap-1 bg-white p-1 rounded-lg border text-xs">
+          <button onclick="setDashFilter('both')" id="df-both" class="px-3 py-1 rounded bg-blue-700 text-white">બંને</button>
+          <button onclick="setDashFilter('machine')" id="df-machine" class="px-3 py-1 rounded">મશીન</button>
+          <button onclick="setDashFilter('operator')" id="df-operator" class="px-3 py-1 rounded">ઓપરેટર/હેલ્પર</button>
+        </div>
+      </div>
+
+      <div id="dashCards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+      <div class="bg-white rounded-xl p-4 shadow-sm border">
+        <h3 class="font-bold text-sm mb-3">મશીન લિસ્ટ (ફિક્સ માસિક ભાડું)</h3>
+        <div id="dashMachines" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- 2. DAILY ENTRY -->
+    <section id="tab-daily" class="tab-section hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border">
+        <h2 class="font-bold text-base mb-3">દૈનિક હાજરી & કામ એન્ટ્રી</h2>
+        <form onsubmit="saveDailyEntry(event)" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+          <div>
+            <label class="text-xs font-semibold">તારીખ</label>
+            <input type="date" id="deDate" required class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold">મશીન નંબર</label>
+            <select id="deMachine" required class="w-full border rounded-lg p-2 mt-1"></select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold">① સાઈટ / કંપની</label>
+            <select id="deSite" required class="w-full border rounded-lg p-2 mt-1"></select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold">④ ઓપરેટર</label>
+            <select id="deOperator" class="w-full border rounded-lg p-2 mt-1"></select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold">④ હેલ્પર</label>
+            <select id="deHelper" class="w-full border rounded-lg p-2 mt-1"></select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold">② ઓપરેટર હાજરી</label>
+            <select id="deOpStatus" class="w-full border rounded-lg p-2 mt-1">
+              <option value="P">હાજર (Full Day)</option>
+              <option value="H">અડધો દિવસ (Half)</option>
+              <option value="A">ગેરહાજર (Absent)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold">ઓપરેટર ખર્ચી (₹)</label>
+            <input type="number" id="deOpKharchi" value="0" class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold">ઓપરેટર ઉપાડ (₹)</label>
+            <input type="number" id="deOpUpad" value="0" class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold">હેલ્પર હાજરી</label>
+            <select id="deHpStatus" class="w-full border rounded-lg p-2 mt-1">
+              <option value="P">હાજર (Full Day)</option>
+              <option value="H">અડધો દિવસ (Half)</option>
+              <option value="A">ગેરહાજર (Absent)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold">હેલ્પર ખર્ચી (₹)</label>
+            <input type="number" id="deHpKharchi" value="0" class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold">હેલ્પર ઉપાડ (₹)</label>
+            <input type="number" id="deHpUpad" value="0" class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold">③ કામના કલાક</label>
+            <input type="number" step="0.5" id="deWorkHrs" value="8" class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold">બંધ કલાક (Downtime)</label>
+            <input type="number" step="0.5" id="deDownHrs" value="0" class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="text-xs font-semibold">નોંધ / બંધ રહેવાનું કારણ</label>
+            <input type="text" id="deNote" placeholder="દા.ત. ઓઈલ ચેન્જ, ડીઝલ રાહ..." class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3">
+            <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-6 py-2.5 rounded-lg">એન્ટ્રી સેવ કરો</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl p-4 shadow-sm border overflow-x-auto">
+        <h3 class="font-bold text-sm mb-2">છેલ્લી દૈનિક એન્ટ્રીઓ</h3>
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-slate-100">
+            <tr>
+              <th class="p-2 border">તારીખ</th>
+              <th class="p-2 border">મશીન</th>
+              <th class="p-2 border">સાઈટ</th>
+              <th class="p-2 border">ઓપરેટર</th>
+              <th class="p-2 border">હેલ્પર</th>
+              <th class="p-2 border">કલાક (કામ/બંધ)</th>
+              <th class="p-2 border">નોંધ</th>
+              <th class="p-2 border no-print">ક્રિયા</th>
+            </tr>
+          </thead>
+          <tbody id="dailyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. DAILY REPORT (PDF) -->
+    <section id="tab-report" class="tab-section hidden space-y-4 print-area">
+      <div class="bg-white rounded-xl p-4 shadow-sm border">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b">
+          <div>
+            <h2 class="text-lg font-bold text-blue-800">યુગ એન્ટરપ્રાઇઝ — ડેયલી રિપોર્ટ (ફિક્સ ભાડા મુજબ)</h2>
+            <p class="text-xs text-slate-500">મશીન નફો/નુકસાન & કંપની બાકી પેમેન્ટ રિપોર્ટ</p>
+          </div>
+          <div class="flex gap-2 no-print">
+            <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-lg">Daily Report PDF ડાઉનલોડ / પ્રિન્ટ</button>
+          </div>
+        </div>
+
+        <h3 class="font-bold text-sm mb-2">મશીન-વાઈઝ નફો / નુકસાન</h3>
+        <div class="overflow-x-auto mb-5">
+          <table class="w-full text-xs border-collapse">
+            <thead class="bg-slate-800 text-white">
+              <tr>
+                <th class="p-2 border">મશીન</th>
+                <th class="p-2 border">માસિક ફિક્સ ભાડું</th>
+                <th class="p-2 border">દૈનિક ભાડું (÷30)</th>
+                <th class="p-2 border">કામ/બંધ કલાક</th>
+                <th class="p-2 border">મેન્ટેનન્સ/પાર્ટ્સ</th>
+                <th class="p-2 border">સ્ટાફ ખર્ચ/ઉપાડ</th>
+                <th class="p-2 border">અંદાજિત ચોખ્ખો નફો</th>
+              </tr>
+            </thead>
+            <tbody id="reportMachineBody"></tbody>
+          </table>
+        </div>
+
+        <h3 class="font-bold text-sm mb-2">કંપની / સાઈટ મુજબ બાકી પેમેન્ટ</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead class="bg-blue-800 text-white">
+              <tr>
+                <th class="p-2 border">સાઈટ / કંપની</th>
+                <th class="p-2 border">જૂનું બાકી (Opening)</th>
+                <th class="p-2 border">ચાલુ બિલ/ડેબિટ</th>
+                <th class="p-2 border">મળેલ પેમેન્ટ (Credit)</th>
+                <th class="p-2 border">કુલ બાકી પેમેન્ટ</th>
+              </tr>
+            </thead>
+            <tbody id="reportCompanyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. MAINTENANCE & SPARE PARTS -->
+    <section id="tab-maintenance" class="tab-section hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border">
+        <h2 class="font-bold text-base mb-3">મેન્ટેનન્સ & સ્પેરપાર્ટ્સ એન્ટ્રી</h2>
+        <form onsubmit="saveMaintenance(event)" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+          <div>
+            <label class="text-xs font-semibold">તારીખ</label>
+            <input type="date" id="mtDate" required class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold">મશીન</label>
+            <select id="mtMachine" required class="w-full border rounded-lg p-2 mt-1"></select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold">સ્પેરપાર્ટ્સ / કામનું નામ</label>
+            <input type="text" id="mtPart" required placeholder="દા.ત. હાઈડ્રોલિક પાઈપ, ફિલ્ટર" class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold">મેન્ટેનન્સ પિરિયડ</label>
+            <input type="text" id="mtPeriod" placeholder="દા.ત. 2 કલાક / 500 hrs સર્વિસ" class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold">બિલ નંબર / દુકાન</label>
+            <input type="text" id="mtBill" placeholder="બિલ નં. / પાર્ટી" class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold">ખર્ચ (₹)</label>
+            <input type="number" id="mtCost" required class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3">
+            <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-6 py-2.5 rounded-lg">મેન્ટેનન્સ સેવ કરો</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl p-4 shadow-sm border">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="font-bold text-sm">મશીન-વાઈઝ મેન્ટેનન્સ રિપોર્ટ</h3>
+          <div class="flex gap-2">
+            <select id="mtFilterMachine" onchange="renderMaintenance()" class="border rounded-lg p-1.5 text-xs"></select>
+            <button onclick="window.print()" class="bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-lg no-print">PDF પ્રિન્ટ</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead class="bg-slate-100">
+              <tr>
+                <th class="p-2 border">તારીખ</th>
+                <th class="p-2 border">મશીન</th>
+                <th class="p-2 border">પાર્ટ / વિગત</th>
+                <th class="p-2 border">પિરિયડ</th>
+                <th class="p-2 border">બિલ</th>
+                <th class="p-2 border">ખર્ચ (₹)</th>
+                <th class="p-2 border no-print">ક્રિયા</th>
+              </tr>
+            </thead>
+            <tbody id="mtTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. SEPARATE SALARY SLIPS -->
+    <section id="tab-slips" class="tab-section hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+        <h2 class="font-bold text-base">અલગ-અલગ પગાર સ્લિપ (ઓપરેટર & હેલ્પર)</h2>
+        <button onclick="window.print()" class="bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-lg">બધી સ્લિપ PDF / પ્રિન્ટ</button>
+      </div>
+      <div>
+        <h3 class="font-bold text-sm text-blue-800 mb-2">ઓપરેટર પગાર સ્લિપ</h3>
+        <div id="operatorSlips" class="grid sm:grid-cols-2 gap-3"></div>
+      </div>
+      <div>
+        <h3 class="font-bold text-sm text-amber-700 mb-2">હેલ્પર પગાર સ્લિપ</h3>
+        <div id="helperSlips" class="grid sm:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- 6. COMPANY PAYMENTS -->
+    <section id="tab-payments" class="tab-section hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border">
+        <h2 class="font-bold text-base mb-3">કંપની પેમેન્ટ એન્ટ્રી (Credit / Debit)</h2>
+        <form onsubmit="savePayment(event)" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+          <div>
+            <label class="text-xs font-semibold">તારીખ</label>
+            <input type="date" id="payDate" required class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold">સાઈટ / કંપની</label>
+            <select id="paySite" required class="w-full border rounded-lg p-2 mt-1"></select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold">પ્રકાર</label>
+            <select id="payType" class="w-full border rounded-lg p-2 mt-1">
+              <option value="credit">મળેલ પેમેન્ટ (Credit)</option>
+              <option value="debit">નવું બિલ / ઉધાર (Debit)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold">રકમ (₹)</label>
+            <input type="number" id="payAmount" required class="w-full border rounded-lg p-2 mt-1" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3">
+            <input type="text" id="payNote" placeholder="નોંધ / UTR નંબર" class="w-full border rounded-lg p-2" />
+          </div>
+          <div>
+            <button type="submit" class="w-full bg-blue-700 text-white font-semibold py-2 rounded-lg">પેમેન્ટ સેવ કરો</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl p-4 shadow-sm border overflow-x-auto">
+        <h3 class="font-bold text-sm mb-2">પેમેન્ટ લેજર</h3>
+        <table class="w-full text-xs border-collapse">
+          <thead class="bg-slate-100">
+            <tr>
+              <th class="p-2 border">તારીખ</th>
+              <th class="p-2 border">સાઈટ/કંપની</th>
+              <th class="p-2 border">પ્રકાર</th>
+              <th class="p-2 border">રકમ (₹)</th>
+              <th class="p-2 border">નોંધ</th>
+              <th class="p-2 border no-print">ક્રિયા</th>
+            </tr>
+          </thead>
+          <tbody id="payTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. MASTER & FIREBASE -->
+    <section id="tab-master" class="tab-section hidden space-y-4">
+      <!-- Firebase -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border">
+        <h2 class="font-bold text-base mb-2">Google Firebase Realtime Database સિંક</h2>
+        <p class="text-xs text-slate-500 mb-3">તમારી Firebase Realtime Database URL મૂકીને ડેટા ઓનલાઈન ફેચ (Pull) કે સેવ (Push) કરો.</p>
+        <div class="flex flex-wrap gap-2 mb-3">
+          <input type="url" id="fbUrl" placeholder="https://YOUR-PROJECT-default-rtdb.firebaseio.com" class="flex-1 min-w-[240px] border rounded-lg p-2 text-sm" />
+          <button onclick="saveFbUrl()" class="bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg">લિંક સેવ કરો</button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="pullFromFirebase()" class="bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg">ડેટા ફેચ કરો (Pull)</button>
+          <button onclick="pushToFirebase()" class="bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-lg">ડેટા સેવ કરો (Push)</button>
+          <button onclick="exportJson()" class="bg-amber-600 text-white text-xs font-semibold px-4 py-2 rounded-lg">JSON બેકઅપ ડાઉનલોડ</button>
+        </div>
+      </div>
+
+      <!-- Add Machine -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border">
+        <h3 class="font-bold text-sm mb-2">નવું મશીન ઉમેરો / એડિટ કરો</h3>
+        <form onsubmit="saveMachine(event)" class="grid sm:grid-cols-4 gap-2 text-xs">
+          <input type="hidden" id="mcEditId" />
+          <input type="text" id="mcName" required placeholder="મશીન નંબર (દા.ત. Hitachi 210)" class="border rounded-lg p-2" />
+          <select id="mcType" class="border rounded-lg p-2">
+            <option>Hitachi</option>
+            <option>JCB</option>
+            <option>Other</option>
+          </select>
+          <input type="number" id="mcRent" required placeholder="માસિક ફિક્સ ભાડું (₹)" class="border rounded-lg p-2" />
+          <button type="submit" class="bg-blue-700 text-white font-semibold rounded-lg p-2">સેવ મશીન</button>
+        </form>
+        <div id="masterMachineList" class="mt-3 space-y-1 text-xs"></div>
+      </div>
+
+      <!-- Add Site -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border">
+        <h3 class="font-bold text-sm mb-2">નવી સાઈટ / કંપની ઉમેરો (જૂના બાકી પેમેન્ટ સાથે)</h3>
+        <form onsubmit="saveSite(event)" class="grid sm:grid-cols-4 gap-2 text-xs">
+          <input type="hidden" id="stEditId" />
+          <input type="text" id="stName" required placeholder="સાઈટ/કંપનીનું નામ" class="border rounded-lg p-2" />
+          <input type="text" id="stLoc" placeholder="લોકેશન" class="border rounded-lg p-2" />
+          <input type="number" id="stPending" value="0" placeholder="જૂનું બાકી પેમેન્ટ (₹)" class="border rounded-lg p-2" />
+          <button type="submit" class="bg-blue-700 text-white font-semibold rounded-lg p-2">સેવ સાઈટ</button>
+        </form>
+        <div id="masterSiteList" class="mt-3 space-y-1 text-xs"></div>
+      </div>
+
+      <!-- Add Staff -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border">
+        <h3 class="font-bold text-sm mb-2">ઓપરેટર / હેલ્પર ઉમેરો (જૂના બાકી પગાર સાથે)</h3>
+        <form onsubmit="saveStaff(event)" class="grid sm:grid-cols-5 gap-2 text-xs">
+          <input type="hidden" id="sfEditId" />
+          <input type="text" id="sfName" required placeholder="નામ" class="border rounded-lg p-2" />
+          <select id="sfRole" class="border rounded-lg p-2">
+            <option value="operator">ઓપરેટર</option>
+            <option value="helper">હેલ્પર</option>
+          </select>
+          <input type="number" id="sfSalary" required placeholder="માસિક પગાર (₹)" class="border rounded-lg p-2" />
+          <input type="number" id="sfPending" value="0" placeholder="જૂનું બાકી (₹)" class="border rounded-lg p-2" />
+          <button type="submit" class="bg-blue-700 text-white font-semibold rounded-lg p-2">સેવ સ્ટાફ</button>
+        </form>
+        <div id="masterStaffList" class="mt-3 space-y-1 text-xs"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const DB_NODE = 'yug_enterprise_machine_book';
+    let currentRole = 'admin';
+    let dashFilter = 'both';
+
+    const defaultData = {
+      machines: [
+        { id: 'm1', name: 'Hitachi EX-210 (01)', type: 'Hitachi', monthlyRent: 180000 },
+        { id: 'm2', name: 'JCB 3DX (01)', type: 'JCB', monthlyRent: 95000 }
+      ],
+      sites: [
+        { id: 's1', name: 'ABC Pvt Ltd', loc: 'Bhatiya', openingPending: 45000 },
+        { id: 's2', name: 'XYZ Pvt Ltd', loc: 'Dwarka', openingPending: 0 }
+      ],
+      staff: [
+        { id: 'st1', name: 'રાજેશભાઈ આહીર', role: 'operator', salary: 22000, openingPending: 5000 },
+        { id: 'st2', name: 'મહેશભાઈ', role: 'helper', salary: 12000, openingPending: 2000 }
+      ],
+      daily: [],
+      maintenance: [],
+      payments: []
+    };
+
+    function getData() {
+      const raw = localStorage.getItem('yug_mpb_data');
+      return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(defaultData));
+    }
+    let db = getData();
+
+    function saveData() {
+      localStorage.setItem('yug_mpb_data', JSON.stringify(db));
+      renderAll();
+    }
+
+    function doLogin() {
+      const role = document.getElementById('loginRole').value;
+      const pin = document.getElementById('loginPin').value;
+      const pins = { admin: '1234', entry1: '1111', entry2: '2222' };
+      if (pin === pins[role]) {
+        currentRole = role;
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('roleBadge').textContent = role === 'admin' ? 'Admin' : role.toUpperCase();
+        document.querySelectorAll('.admin-only').forEach(el => {
+          el.classList.toggle('hidden', role !== 'admin');
+        });
+        showTab(role === 'admin' ? 'dashboard' : 'daily');
+      } else {
+        document.getElementById('loginError').classList.remove('hidden');
+      }
+    }
+
+    function logout() {
+      document.getElementById('loginPin').value = '';
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    function showTab(name) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      renderAll();
+    }
+
+    function setDashFilter(f) {
+      dashFilter = f;
+      ['both','machine','operator'].forEach(k => {
+        const el = document.getElementById('df-' + k);
+        el.className = k === f ? 'px-3 py-1 rounded bg-blue-700 text-white' : 'px-3 py-1 rounded';
+      });
+      renderDashboard();
+    }
+
+    function todayISO() { return new Date().toISOString().split('T')[0]; }
+
+    function populateSelects() {
+      const mOpts = db.machines.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+      const sOpts = db.sites.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      const opOpts = '<option value="">-- પસંદ કરો --</option>' + db.staff.filter(s => s.role === 'operator').map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      const hpOpts = '<option value="">-- પસંદ કરો --</option>' + db.staff.filter(s => s.role === 'helper').map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+
+      ['deMachine','mtMachine'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = mOpts; });
+      const mf = document.getElementById('mtFilterMachine'); if (mf) mf.innerHTML = '<option value="all">બધા મશીન</option>' + mOpts;
+      ['deSite','paySite'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = sOpts; });
+      const deOp = document.getElementById('deOperator'); if (deOp) deOp.innerHTML = opOpts;
+      const deHp = document.getElementById('deHelper'); if (deHp) deHp.innerHTML = hpOpts;
+
+      ['deDate','mtDate','payDate'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = todayISO(); });
+    }
+
+    function renderDashboard() {
+      const totalRent = db.machines.reduce((a, m) => a + Number(m.monthlyRent || 0), 0);
+      const totalMaint = db.maintenance.reduce((a, m) => a + Number(m.cost || 0), 0);
+      const totalUpad = db.daily.reduce((a, d) => a + Number(d.opUpad || 0) + Number(d.hpUpad || 0), 0);
+      const totalWorkHrs = db.daily.reduce((a, d) => a + Number(d.workHrs || 0), 0);
+      const totalDownHrs = db.daily.reduce((a, d) => a + Number(d.downHrs || 0), 0);
+      const totalStaffSal = db.staff.reduce((a, s) => a + Number(s.salary || 0), 0);
+      const netProfit = totalRent - totalMaint - totalStaffSal;
+
+      let cards = '';
+      if (dashFilter === 'both' || dashFilter === 'machine') {
+        cards += `
+          <div class="bg-white p-3 rounded-xl border shadow-sm"><p class="text-xs text-slate-500">કુલ મશીન</p><p class="text-xl font-bold text-blue-700">${db.machines.length}</p></div>
+          <div class="bg-white p-3 rounded-xl border shadow-sm"><p class="text-xs text-slate-500">માસિક ફિક્સ ભાડું</p><p class="text-xl font-bold text-emerald-700">₹${totalRent.toLocaleString()}</p></div>
+          <div class="bg-white p-3 rounded-xl border shadow-sm"><p class="text-xs text-slate-500">કામ / બંધ કલાક</p><p class="text-lg font-bold">${totalWorkHrs} / <span class="text-red-600">${totalDownHrs}</span></p></div>
+          <div class="bg-white p-3 rounded-xl border shadow-sm"><p class="text-xs text-slate-500">મેન્ટેનન્સ ખર્ચ</p><p class="text-xl font-bold text-amber-600">₹${totalMaint.toLocaleString()}</p></div>
+        `;
+      }
+      if (dashFilter === 'both' || dashFilter === 'operator') {
+        cards += `
+          <div class="bg-white p-3 rounded-xl border shadow-sm"><p class="text-xs text-slate-500">કુલ સ્ટાફ (ઓપ./હે.)</p><p class="text-xl font-bold">${db.staff.length}</p></div>
+          <div class="bg-white p-3 rounded-xl border shadow-sm"><p class="text-xs text-slate-500">કુલ ઉપાડ</p><p class="text-xl font-bold text-red-600">₹${totalUpad.toLocaleString()}</p></div>
+          <div class="bg-white p-3 rounded-xl border shadow-sm"><p class="text-xs text-slate-500">માસિક સ્ટાફ પગાર</p><p class="text-xl font-bold">₹${totalStaffSal.toLocaleString()}</p></div>
+          <div class="bg-white p-3 rounded-xl border shadow-sm"><p class="text-xs text-slate-500">અંદાજિત ચોખ્ખો નફો</p><p class="text-xl font-bold ${netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}">₹${netProfit.toLocaleString()}</p></div>
+        `;
+      }
+      document.getElementById('dashCards').innerHTML = cards;
+
+      document.getElementById('dashMachines').innerHTML = db.machines.map(m => {
+        const dayRate = Math.round(m.monthlyRent / 30);
+        return `
+          <div class="border rounded-xl p-3 bg-slate-50 flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-semibold">${m.type}</span>
+              <h4 class="font-bold text-sm mt-1">${m.name}</h4>
+              <p class="text-xs text-slate-600 mt-1">ફિક્સ માસિક: <b>₹${Number(m.monthlyRent).toLocaleString()}</b> | દૈનિક: ₹${dayRate.toLocaleString()}</p>
+            </div>
+            ${currentRole === 'admin' ? `
+              <div class="flex gap-2 mt-3">
+                <button onclick="editMachine('${m.id}')" class="text-xs bg-amber-100 text-amber-800 px-2.5 py-1 rounded">✏️ Edit</button>
+                <button onclick="deleteMachine('${m.id}')" class="text-xs bg-red-100 text-red-700 px-2.5 py-1 rounded">🗑️ Delete</button>
+              </div>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function saveDailyEntry(e) {
+      e.preventDefault();
+      db.daily.unshift({
+        id: 'd' + Date.now(),
+        date: document.getElementById('deDate').value,
+        machineId: document.getElementById('deMachine').value,
+        siteId: document.getElementById('deSite').value,
+        opId: document.getElementById('deOperator').value,
+        hpId: document.getElementById('deHelper').value,
+        opStatus: document.getElementById('deOpStatus').value,
+        opKharchi: Number(document.getElementById('deOpKharchi').value || 0),
+        opUpad: Number(document.getElementById('deOpUpad').value || 0),
+        hpStatus: document.getElementById('deHpStatus').value,
+        hpKharchi: Number(document.getElementById('deHpKharchi').value || 0),
+        hpUpad: Number(document.getElementById('deHpUpad').value || 0),
+        workHrs: Number(document.getElementById('deWorkHrs').value || 0),
+        downHrs: Number(document.getElementById('deDownHrs').value || 0),
+        note: document.getElementById('deNote').value
+      });
+      e.target.reset();
+      document.getElementById('deDate').value = todayISO();
+      saveData();
+      alert('દૈનિક એન્ટ્રી સેવ થઈ ગઈ!');
+    }
+
+    function renderDaily() {
+      const mName = id => (db.machines.find(x => x.id === id) || {}).name || '-';
+      const sName = id => (db.sites.find(x => x.id === id) || {}).name || '-';
+      const stName = id => (db.staff.find(x => x.id === id) || {}).name || '-';
+      document.getElementById('dailyTableBody').innerHTML = db.daily.map(d => `
+        <tr>
+          <td class="p-2 border">${d.date}</td>
+          <td class="p-2 border">${mName(d.machineId)}</td>
+          <td class="p-2 border">${sName(d.siteId)}</td>
+          <td class="p-2 border">${stName(d.opId)} (${d.opStatus})</td>
+          <td class="p-2 border">${stName(d.hpId)} (${d.hpStatus})</td>
+          <td class="p-2 border">${d.workHrs} / ${d.downHrs}</td>
+          <td class="p-2 border">${d.note || '-'}</td>
+          <td class="p-2 border no-print"><button onclick="delItem('daily','${d.id}')" class="text-red-600">🗑️</button></td>
+        </tr>`).join('') || '<tr><td colspan="8" class="p-3 text-center text-slate-400">કોઈ એન્ટ્રી નથી</td></tr>';
+    }
+
+    function saveMaintenance(e) {
+      e.preventDefault();
+      db.maintenance.unshift({
+        id: 'mt' + Date.now(),
+        date: document.getElementById('mtDate').value,
+        machineId: document.getElementById('mtMachine').value,
+        part: document.getElementById('mtPart').value,
+        period: document.getElementById('mtPeriod').value,
+        bill: document.getElementById('mtBill').value,
+        cost: Number(document.getElementById('mtCost').value || 0)
+      });
+      e.target.reset();
+      document.getElementById('mtDate').value = todayISO();
+      saveData();
+      alert('મેન્ટેનન્સ એન્ટ્રી સેવ થઈ ગઈ!');
+    }
+
+    function renderMaintenance() {
+      const filter = document.getElementById('mtFilterMachine').value || 'all';
+      const mName = id => (db.machines.find(x => x.id === id) || {}).name || '-';
+      const rows = db.maintenance.filter(x => filter === 'all' || x.machineId === filter);
+      document.getElementById('mtTableBody').innerHTML = rows.map(r => `
+        <tr>
+          <td class="p-2 border">${r.date}</td>
+          <td class="p-2 border">${mName(r.machineId)}</td>
+          <td class="p-2 border">${r.part}</td>
+          <td class="p-2 border">${r.period || '-'}</td>
+          <td class="p-2 border">${r.bill || '-'}</td>
+          <td class="p-2 border font-semibold">₹${Number(r.cost).toLocaleString()}</td>
+          <td class="p-2 border no-print"><button onclick="delItem('maintenance','${r.id}')" class="text-red-600">🗑️</button></td>
+        </tr>`).join('') || '<tr><td colspan="7" class="p-3 text-center text-slate-400">કોઈ મેન્ટેનન્સ એન્ટ્રી નથી</td></tr>';
+    }
+
+    function renderReports() {
+      document.getElementById('reportMachineBody').innerHTML = db.machines.map(m => {
+        const dayRate = Math.round(m.monthlyRent / 30);
+        const w = db.daily.filter(d => d.machineId === m.id).reduce((a, d) => a + Number(d.workHrs || 0), 0);
+        const dn = db.daily.filter(d => d.machineId === m.id).reduce((a, d) => a + Number(d.downHrs || 0), 0);
+        const maint = db.maintenance.filter(x => x.machineId === m.id).reduce((a, x) => a + Number(x.cost || 0), 0);
+        const staffExp = db.daily.filter(d => d.machineId === m.id).reduce((a, d) => a + Number(d.opKharchi||0) + Number(d.opUpad||0) + Number(d.hpKharchi||0) + Number(d.hpUpad||0), 0);
+        const profit = Number(m.monthlyRent) - maint - staffExp;
+        return `
+          <tr>
+            <td class="p-2 border font-semibold">${m.name}</td>
+            <td class="p-2 border">₹${Number(m.monthlyRent).toLocaleString()}</td>
+            <td class="p-2 border">₹${dayRate.toLocaleString()}</td>
+            <td class="p-2 border">${w} / ${dn}</td>
+            <td class="p-2 border">₹${maint.toLocaleString()}</td>
+            <td class="p-2 border">₹${staffExp.toLocaleString()}</td>
+            <td class="p-2 border font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-red-600'}">₹${profit.toLocaleString()}</td>
+          </tr>`;
+      }).join('');
+
+      document.getElementById('reportCompanyBody').innerHTML = db.sites.map(s => {
+        const op = Number(s.openingPending || 0);
+        const deb = db.payments.filter(p => p.siteId === s.id && p.type === 'debit').reduce((a, p) => a + Number(p.amount), 0);
+        const cre = db.payments.filter(p => p.siteId === s.id && p.type === 'credit').reduce((a, p) => a + Number(p.amount), 0);
+        const bal = op + deb - cre;
+        return `
+          <tr>
+            <td class="p-2 border font-semibold">${s.name}</td>
+            <td class="p-2 border">₹${op.toLocaleString()}</td>
+            <td class="p-2 border">₹${deb.toLocaleString()}</td>
+            <td class="p-2 border text-emerald-700">₹${cre.toLocaleString()}</td>
+            <td class="p-2 border font-bold text-red-700">₹${bal.toLocaleString()}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderSlips() {
+      const makeCard = st => {
+        const isOp = st.role === 'operator';
+        const logs = db.daily.filter(d => (isOp ? d.opId : d.hpId) === st.id);
+        const present = logs.filter(d => (isOp ? d.opStatus : d.hpStatus) === 'P').length;
+        const half = logs.filter(d => (isOp ? d.opStatus : d.hpStatus) === 'H').length;
+        const kharchi = logs.reduce((a, d) => a + Number(isOp ? d.opKharchi : d.hpKharchi || 0), 0);
+        const upad = logs.reduce((a, d) => a + Number(isOp ? d.opUpad : d.hpUpad || 0), 0);
+        const pending = Number(st.openingPending || 0);
+        const net = Number(st.salary) + pending + kharchi - upad;
+        return `
+          <div class="bg-white border rounded-xl p-4 shadow-sm">
+            <div class="flex justify-between items-start border-b pb-2 mb-2">
+              <div>
+                <h4 class="font-bold text-sm">${st.name}</h4>
+                <p class="text-[11px] text-slate-500">યુગ એન્ટરપ્રાઇઝ — ${isOp ? 'ઓપરેટર' : 'હેલ્પર'} પગાર સ્લિપ</p>
+              </div>
+              <button onclick="copyText('યુગ એન્ટરપ્રાઇઝ | ${st.name} | પગાર: ₹${st.salary} | જૂનું બાકી: ₹${pending} | ખર્ચી: ₹${kharchi} | ઉપાડ: ₹${upad} | કુલ બાકી: ₹${net}')" class="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-1 rounded no-print">WhatsApp કોપી</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1 text-xs">
+              <div>માસિક પગાર: <b>₹${Number(st.salary).toLocaleString()}</b></div>
+              <div>હાજરી: <b>${present} P / ${half} H</b></div>
+              <div>જૂનું બાકી: <b>₹${pending.toLocaleString()}</b></div>
+              <div>ખર્ચી: <b>₹${kharchi.toLocaleString()}</b></div>
+              <div>ઉપાડ: <b class="text-red-600">₹${upad.toLocaleString()}</b></div>
+              <div>ચૂકવવાનું બાકી: <b class="text-blue-700">₹${net.toLocaleString()}</b></div>
+            </div>
+          </div>`;
+      };
+      document.getElementById('operatorSlips').innerHTML = db.staff.filter(s => s.role === 'operator').map(makeCard).join('') || '<p class="text-xs text-slate-400">કોઈ ઓપરેટર નથી</p>';
+      document.getElementById('helperSlips').innerHTML = db.staff.filter(s => s.role === 'helper').map(makeCard).join('') || '<p class="text-xs text-slate-400">કોઈ હેલ્પર નથી</p>';
+    }
+
+    function savePayment(e) {
+      e.preventDefault();
+      db.payments.unshift({
+        id: 'p' + Date.now(),
+        date: document.getElementById('payDate').value,
+        siteId: document.getElementById('paySite').value,
+        type: document.getElementById('payType').value,
+        amount: Number(document.getElementById('payAmount').value || 0),
+        note: document.getElementById('payNote').value
+      });
+      e.target.reset();
+      document.getElementById('payDate').value = todayISO();
+      saveData();
+      alert('પેમેન્ટ સેવ થઈ ગયું!');
+    }
+
+    function renderPayments() {
+      const sName = id => (db.sites.find(x => x.id === id) || {}).name || '-';
+      document.getElementById('payTableBody').innerHTML = db.payments.map(p => `
+        <tr>
+          <td class="p-2 border">${p.date}</td>
+          <td class="p-2 border">${sName(p.siteId)}</td>
+          <td class="p-2 border">${p.type === 'credit' ? 'મળેલ (Credit)' : 'બિલ (Debit)'}</td>
+          <td class="p-2 border font-semibold">₹${Number(p.amount).toLocaleString()}</td>
+          <td class="p-2 border">${p.note || '-'}</td>
+          <td class="p-2 border no-print"><button onclick="delItem('payments','${p.id}')" class="text-red-600">🗑️</button></td>
+        </tr>`).join('') || '<tr><td colspan="6" class="p-3 text-center text-slate-400">કોઈ પેમેન્ટ નથી</td></tr>';
+    }
+
+    function saveMachine(e) {
+      e.preventDefault();
+      const id = document.getElementById('mcEditId').value;
+      const obj = { id: id || 'm' + Date.now(), name: document.getElementById('mcName').value, type: document.getElementById('mcType').value, monthlyRent: Number(document.getElementById('mcRent').value) };
+      if (id) { const idx = db.machines.findIndex(x => x.id === id); db.machines[idx] = obj; } else { db.machines.push(obj); }
+      document.getElementById('mcEditId').value = '';
+      e.target.reset();
+      saveData();
+    }
+    function editMachine(id) {
+      const m = db.machines.find(x => x.id === id);
+      if (!m) return;
+      showTab('master');
+      document.getElementById('mcEditId').value = m.id;
+      document.getElementById('mcName').value = m.name;
+      document.getElementById('mcType').value = m.type;
+      document.getElementById('mcRent').value = m.monthlyRent;
+    }
+    function deleteMachine(id) { if (confirm('આ મશીન ડિલીટ કરવું છે?')) { db.machines = db.machines.filter(x => x.id !== id); saveData(); } }
+
+    function saveSite(e) {
+      e.preventDefault();
+      const id = document.getElementById('stEditId').value;
+      const obj = { id: id || 's' + Date.now(), name: document.getElementById('stName').value, loc: document.getElementById('stLoc').value, openingPending: Number(document.getElementById('stPending').value || 0) };
+      if (id) { const idx = db.sites.findIndex(x => x.id === id); db.sites[idx] = obj; } else { db.sites.push(obj); }
+      document.getElementById('stEditId').value = '';
+      e.target.reset();
+      saveData();
+    }
+
+    function saveStaff(e) {
+      e.preventDefault();
+      const id = document.getElementById('sfEditId').value;
+      const obj = { id: id || 'st' + Date.now(), name: document.getElementById('sfName').value, role: document.getElementById('sfRole').value, salary: Number(document.getElementById('sfSalary').value || 0), openingPending: Number(document.getElementById('sfPending').value || 0) };
+      if (id) { const idx = db.staff.findIndex(x => x.id === id); db.staff[idx] = obj; } else { db.staff.push(obj); }
+      document.getElementById('sfEditId').value = '';
+      e.target.reset();
+      saveData();
+    }
+
+    function renderMaster() {
+      document.getElementById('masterMachineList').innerHTML = db.machines.map(m => `<div class="flex justify-between bg-slate-50 p-2 rounded border"><span>${m.name} (${m.type}) — ₹${m.monthlyRent}</span><span><button onclick="editMachine('${m.id}')" class="mr-2">✏️</button><button onclick="deleteMachine('${m.id}')" class="text-red-600">🗑️</button></span></div>`).join('');
+      document.getElementById('masterSiteList').innerHTML = db.sites.map(s => `<div class="flex justify-between bg-slate-50 p-2 rounded border"><span>${s.name} (${s.loc || '-'}) — બાકી: ₹${s.openingPending || 0}</span><button onclick="delItem('sites','${s.id}')" class="text-red-600">🗑️</button></div>`).join('');
+      document.getElementById('masterStaffList').innerHTML = db.staff.map(s => `<div class="flex justify-between bg-slate-50 p-2 rounded border"><span>${s.name} (${s.role}) — ₹${s.salary} | બાકી: ₹${s.openingPending || 0}</span><button onclick="delItem('staff','${s.id}')" class="text-red-600">🗑️</button></div>`).join('');
+      document.getElementById('fbUrl').value = localStorage.getItem('yug_fb_url') || '';
+    }
+
+    function delItem(key, id) { if (confirm('ડિલીટ કરવું છે?')) { db[key] = db[key].filter(x => x.id !== id); saveData(); } }
+    function copyText(txt) { navigator.clipboard.writeText(txt).then(() => alert('WhatsApp મેસેજ કોપી થઈ ગયો!')); }
+
+    function saveFbUrl() {
+      const url = document.getElementById('fbUrl').value.trim().replace(/\/$/, '');
+      localStorage.setItem('yug_fb_url', url);
+      alert('Firebase લિંક સેવ થઈ ગઈ!');
+    }
+    async function pushToFirebase() {
+      const url = localStorage.getItem('yug_fb_url');
+      if (!url) return alert('પહેલા Firebase URL સેવ કરો.');
+      try {
+        const res = await fetch(`${url}/${DB_NODE}.json`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(db) });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        alert('ડેટા Firebase માં સેવ થઈ ગયો!');
+      } catch (e) { alert('Firebase એરર: ' + e.message); }
+    }
+    async function pullFromFirebase() {
+      const url = localStorage.getItem('yug_fb_url');
+      if (!url) return alert('પહેલા Firebase URL સેવ કરો.');
+      try {
+        const res = await fetch(`${url}/${DB_NODE}.json`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const cloud = await res.json();
+        if (cloud) { db = cloud; saveData(); alert('ડેટા ફેચ થઈ ગયો!'); } else { alert('Firebase માં કોઈ ડેટા મળ્યો નથી.'); }
+      } catch (e) { alert('Firebase એરર: ' + e.message); }
+    }
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'yug_enterprise_backup.json';
+      a.click();
+    }
+
+    function renderAll() {
+      populateSelects();
+      renderDashboard();
+      renderDaily();
+      renderMaintenance();
+      renderReports();
+      renderSlips();
+      renderPayments();
+      renderMaster();
+    }
+    renderAll();
+  </script>
+</body>
+</html>
